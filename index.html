@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Космический Путеводитель</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0b0b2d, #1a1a4a, #0b0b2d);
+            color: #ffffff;
+            line-height: 1.6;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 0;
+        }
+        
+        /* Экраны */
+        .screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.5s ease, opacity 0.5s ease;
+        }
+        
+        /* Экран приветствия */
+        .welcome-screen {
+            background: linear-gradient(135deg, #0b0b2d, #1a1a4a);
+            text-align: center;
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .welcome-content {
+            max-width: 400px;
+            padding: 40px 20px;
+        }
+        
+        .welcome-title {
+            font-size: 2.2rem;
+            margin-bottom: 15px;
+            background: linear-gradient(90deg, #6a11cb 0%, #2575fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .welcome-subtitle {
+            font-size: 1rem;
+            margin-bottom: 40px;
+            color: #b8c1ec;
+            line-height: 1.6;
+        }
+        
+        .start-btn {
+            background: linear-gradient(90deg, #ff8a00 0%, #ff2070 100%);
+            color: white;
+            border: none;
+            padding: 15px 35px;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .start-btn:hover {
+            transform: translateY(-3px);
+        }
+        
+        /* Главный экран */
+        .main-screen {
+            background: linear-gradient(135deg, #0b0b2d, #1a1a4a);
+            transform: translateX(100%);
+            opacity: 0;
+            z-index: 900;
+            padding-top: 70px;
+            overflow-y: auto;
+        }
+        
+        .main-screen.active {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        
+        /* Меню */
+        .menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(16, 16, 56, 0.95);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            padding: 12px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .menu-content {
+            max-width: 800px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .menu-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            background: linear-gradient(90deg, #6a11cb 0%, #2575fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .nav-buttons {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .nav-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.85rem;
+        }
+        
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        /* Контент главного экрана */
+        .main-content {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 15px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 15px;
+            background: rgba(16, 16, 56, 0.7);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #6a11cb 0%, #2575fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .intro {
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+            text-align: center;
+            color: #b8c1ec;
+        }
+        
+        /* Карточки разделов */
+        .section {
+            background: rgba(16, 16, 56, 0.7);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #6a11cb, #2575fc);
+        }
+        
+        .section:hover {
+            transform: translateY(-5px);
+        }
+        
+        h2 {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+        }
+        
+        p {
+            margin-bottom: 10px;
+            color: #e6e6ff;
+            font-size: 0.95rem;
+        }
+        
+        /* Звездный фон */
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        .star {
+            position: absolute;
+            background-color: white;
+            border-radius: 50%;
+            animation: twinkle 5s infinite;
+        }
+        
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.2; }
+            50% { opacity: 1; }
+        }
+        
+        /* Анимации */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .fade-in {
+            animation: fadeInUp 0.6s ease forwards;
+        }
+        
+        /* Страницы контента */
+        .content-page {
+            display: none;
+            background: rgba(16, 16, 56, 0.9);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 10px;
+            animation: fadeInUp 0.5s ease;
+        }
+        
+        .content-page.active {
+            display: block;
+        }
+        
+        .back-btn {
+            background: linear-gradient(90deg, #ff8a00 0%, #ff2070 100%);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 15px;
+            cursor: pointer;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.9rem;
+        }
+        
+        .content-title {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: #6a9eff;
+        }
+        
+        .info-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 3px solid #6a11cb;
+        }
+        
+        .info-card h3 {
+            color: #6a9eff;
+            margin-bottom: 8px;
+            font-size: 1.1rem;
+        }
+
+        /* Картинки */
+        .cosmic-image {
+            width: 100%;
+            height: 200px;
+            border-radius: 10px;
+            margin: 15px 0;
+            object-fit: cover;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* Видео карточки */
+        .video-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin: 15px 0;
+        }
+
+        .video-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .video-title {
+            font-size: 1rem;
+            margin-bottom: 8px;
+            color: #6a9eff;
+        }
+
+        .video-desc {
+            font-size: 0.85rem;
+            color: #b8c1ec;
+            margin-bottom: 10px;
+        }
+
+        .watch-btn {
+            background: linear-gradient(90deg, #ff8a00 0%, #ff2070 100%);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            width: 100%;
+        }
+
+        /* Квиз */
+        .quiz-container {
+            margin: 15px 0;
+        }
+
+        .quiz-question {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            color: #6a9eff;
+        }
+
+        .quiz-options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .quiz-option {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .quiz-option:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .quiz-result {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 1.1rem;
+            display: none;
+        }
+
+        .next-btn {
+            background: linear-gradient(90deg, #6a11cb 0%, #2575fc 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 15px;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+
+        /* Ресурсы */
+        .resources-section {
+            margin: 20px 0;
+        }
+
+        .resources-title {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            color: #6a9eff;
+        }
+
+        .resource-buttons {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .resource-btn {
+            background: linear-gradient(90deg, #6a11cb 0%, #2575fc 100%);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .resource-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Главный контент */
+        .main-sections {
+            display: block;
+        }
+
+        .main-sections.hidden {
+            display: none;
+        }
+
+        /* GIF */
+        .gif-container {
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .fun-gif {
+            width: 200px;
+            height: 200px;
+            border-radius: 20px;
+            margin: 0 auto 15px;
+            object-fit: cover;
+        }
+    </style>
+</head>
+<body>
+    <div class="stars" id="stars"></div>
+    
+    <!-- Экран приветствия -->
+    <div class="screen welcome-screen" id="welcomeScreen">
+        <div class="welcome-content fade-in">
+            <h1 class="welcome-title">Космический Путеводитель</h1>
+            <p class="welcome-subtitle">
+                Исследуйте тайны Вселенной: от планет до далеких галактик
+            </p>
+            <button class="start-btn" onclick="startApp()">
+                НАЧАТЬ ПУТЕШЕСТВИЕ
+            </button>
+        </div>
+    </div>
+    
+    <!-- Главный экран -->
+    <div class="screen main-screen" id="mainScreen">
+        <!-- Меню -->
+        <div class="menu">
+            <div class="menu-content">
+                <div class="menu-title">Космический Путеводитель</div>
+                <div class="nav-buttons">
+                    <button class="nav-btn" onclick="showMainPage()">Главная</button>
+                    <button class="nav-btn" onclick="showSection('resources')">Ресурсы</button>
+                    <button class="nav-btn" onclick="showSection('quiz')">Квиз</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Контент -->
+        <div class="main-content">
+            <!-- Главная страница с разделами -->
+            <div class="main-sections" id="mainSections">
+                <header>
+                    <h1>Исследуйте Вселенную</h1>
+                    <p class="intro">
+                        Физика, астрономия, математика помогают объяснить движение звезд, 
+                        форму галактик, темную материю и энергию.
+                    </p>
+                </header>
+                
+                <div class="section fade-in" onclick="showSection('planets')" style="animation-delay: 0.1s">
+                    <h2>Исследование планет</h2>
+                    <p>Изучайте планеты Солнечной системы, их спутники и далекие экзопланеты.</p>
+                </div>
+                
+                <div class="section fade-in" onclick="showSection('phenomena')" style="animation-delay: 0.2s">
+                    <h2>Космические явления</h2>
+                    <p>Черные дыры, туманности, сверхновые - загадочные объекты Вселенной.</p>
+                </div>
+                
+                <div class="section fade-in" onclick="showSection('missions')" style="animation-delay: 0.3s">
+                    <h2>Космические миссии</h2>
+                    <p>От первых спутников до современных телескопов. История исследований.</p>
+                </div>
+                
+                <div class="section fade-in" onclick="showSection('science')" style="animation-delay: 0.4s">
+                    <h2>Наука о Вселенной</h2>
+                    <p>Астрофизика, космология, темная материя. Научные методы изучения.</p>
+                </div>
+                
+                <div class="section fade-in" onclick="showSection('videos')" style="animation-delay: 0.5s">
+                    <h2>Образовательные видео</h2>
+                    <p>Увлекательные документальные фильмы и лекции о космосе.</p>
+                </div>
+                
+                <div class="section fade-in" onclick="showSection('quiz')" style="animation-delay: 0.6s">
+                    <h2>Космический квиз</h2>
+                    <p>Проверьте свои знания о космосе и астрономии.</p>
+                </div>
+
+                <!-- Смешной GIF в конце -->
+                <div class="gif-container fade-in" style="animation-delay: 0.8s">
+                    <img src="https://media.giphy.com/media/l0HlOb7nc8bYAPNYk/giphy.gif" alt="Funny space gif" class="fun-gif">
+                    <p>Космос ждет своих исследователей!</p>
+                </div>
+            </div>
+            
+            <!-- Страницы контента -->
+            
+            <!-- Планеты -->
+            <div id="planets-page" class="content-page">
+                <button class="back-btn" onclick="showMainPage()">← Назад к разделам</button>
+                <h2 class="content-title">Исследование планет</h2>
+                
+                <img src="https://images.unsplash.com/photo-1446776653964-20c1d3a81b06?w=600" alt="Солнечная система" class="cosmic-image">
+                
+                <div class="info-card">
+                    <h3>Солнечная система</h3>
+                    <p>Наша Солнечная система состоит из Солнца и всех объектов, вращающихся вокруг него: 8 планет, их спутников, астероидов, комет и других малых тел. Возраст системы - около 4.6 миллиардов лет.</p>
+                </div>
+                
+                <div class="info-card">
+                    <h3>Типы планет</h3>
+                    <p><strong>Планеты земной группы:</strong> Меркурий, Венера, Земля, Марс - каменистые планеты с твердой поверхностью.</p>
+                    <p><strong>Газовые гиганты:</strong> Юпитер, Сатурн - огромные планеты, состоящие в основном из водорода и гелия.</p>
+                    <p><strong>Ледяные гиганты:</strong> Уран, Нептун - планеты с большим количеством льда в составе.</p>
+                </div>
+
+                <div class="resources-section">
+                    <h3 class="resources-title">Ресурсы NASA</h3>
+                    <div class="resource-buttons">
+                        <button class="resource-btn" onclick="openResource('https://solarsystem.nasa.gov/')">
+                            🌍 Солнечная система NASA
+                        </button>
+                        <button class="resource-btn" onclick="openResource('https://exoplanets.nasa.gov/')">
+                            🪐 Экзопланеты NASA
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Явления -->
+            <div id="phenomena-page" class="content-page">
+                <button class="back-btn" onclick="showMainPage()">← Назад к разделам</button>
+                <h2 class="content-title">Космические явления</h2>
+                
+                <img src="https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=600" alt="Черная дыра" class="cosmic-image">
+                
+                <div class="info-card">
+                    <h3>Черные дыры</h3>
+                    <p>Области пространства-времени с настолько сильной гравитацией, что даже свет не может их покинуть. Образуются при коллапсе массивных звезд. Самые крупные черные дыры находятся в центрах галактик.</p>
+                </div>
+
+                <div class="info-card">
+                    <h3>Туманности</h3>
+                    <p>Облака межзвездного газа и пыли. Бывают разных типов: эмиссионные (светятся), отражательные (отражают свет), темные (поглощают свет). Туманности - это "звездные родильные дома".</p>
+                </div>
+
+                <div class="resources-section">
+                    <h3 class="resources-title">Ресурсы NASA</h3>
+                    <div class="resource-buttons">
+                        <button class="resource-btn" onclick="openResource('https://www.nasa.gov/topics/universe/index.html')">
+                            🌌 Вселенная NASA
+                        </button>
+                        <button class="resource-btn" onclick="openResource('https://www.nasa.gov/black-holes')">
+                            ⚫ Черные дыры NASA
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Миссии -->
+            <div id="missions-page" class="content-page">
+                <button class="back-btn" onclick="showMainPage()">← Назад к разделам</button>
+                <h2 class="content-title">Космические миссии</h2>
+                
+                <img src="https://images.unsplash.com/photo-1446776877081-d282a0f896e2?w=600" alt="Телескоп Хаббл" class="cosmic-image">
+                
+                <div class="info-card">
+                    <h3>Телескоп Хаббл</h3>
+                    <p>Космический телескоп, запущенный в 1990 году. Сделал множество фундаментальных открытий в астрономии и предоставил уникальные изображения далеких галактик. Работает на высоте 547 км над Землей.</p>
+                </div>
+
+                <div class="info-card">
+                    <h3>Марсианские миссии</h3>
+                    <p>Роверы Curiosity, Perseverance и другие аппараты изучают поверхность Марса, ищут следы жизни и готовят почву для будущих пилотируемых полетов. Perseverance собрал первые образцы марсианского грунта.</p>
+                </div>
+
+                <div class="resources-section">
+                    <h3 class="resources-title">Ресурсы NASA</h3>
+                    <div class="resource-buttons">
+                        <button class="resource-btn" onclick="openResource('https://www.nasa.gov/missions')">
+                            🚀 Все миссии NASA
+                        </button>
+                        <button class="resource-btn" onclick="openResource('https://www.nasa.gov/mars')">
+                            🔴 Исследования Марса
+                        </button>
+                        <button class="resource-btn" onclick="openResource('https://hubblesite.org/')">
+                            🔭 Телескоп Хаббл
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Наука -->
+            <div id="science-page" class="content-page">
+                <button class="back-btn" onclick="showMainPage()">← Назад к разделам</button>
+                <h2 class="content-title">Наука о Вселенной</h2>
+                
+                <img src="https://images.unsplash.com/photo-1465101162946-4377e57745c3?w=600" alt="Галактика" class="cosmic-image">
+                
+                <div class="info-card">
+                    <h3>Астрофизика</h3>
+                    <p>Наука, изучающая физические свойства и природу космических объектов, а также процессы, происходящие во Вселенной. Объединяет физику, химию и астрономию. Помогает понять рождение и смерть звезд.</p>
+                </div>
+
+                <div class="info-card">
+                    <h3>Темная материя и энергия</h3>
+                    <p>Темная материя составляет около 27% Вселенной, а темная энергия - около 68%. Эти загадочные компоненты определяют эволюцию и судьбу Вселенной. Обычная материя составляет всего 5%.</p>
+                </div>
+
+                <div class="resources-section">
+                    <h3 class="resources-title">Ресурсы NASA</h3>
+                    <div class="resource-buttons">
+                        <button class="resource-btn" onclick="openResource('https://science.nasa.gov/astrophysics/')">
+                            🔭 Астрофизика NASA
+                        </button>
+                        <button class="resource-btn" onclick="openResource('https://www.nasa.gov/content/dark-energy-dark-matter')">
+                            🌑 Темная материя NASA
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Видео -->
+            <div id="videos-page" class="content-page">
+                <button class="back-btn" onclick="showMainPage()">← Назад к разделам</button>
+                <h2 class="content-title">Образовательные видео</h2>
+                
+                <div class="video-grid">
+                    <div class="video-card">
+                        <div class="video-title">Путешествие по Солнечной системе</div>
+                        <div class="video-desc">NASA - удивительное путешествие по всем планетам</div>
+                        <button class="watch-btn" onclick="openVideo('https://youtu.be/libKVRa01L8')">Смотреть на YouTube</button>
+                    </div>
+                    
+                    <div class="video-card">
+                        <div class="video-title">Тайны черных дыр</div>
+                        <div class="video-desc">National Geographic - как работают черные дыры</div>
+                        <button class="watch-btn" onclick="openVideo('https://youtu.be/kOEDG3j1bjs')">Смотреть на YouTube</button>
+                    </div>
+                    
+                    <div class="video-card">
+                        <div class="video-title">Телескоп Хаббл: 30 лет открытий</div>
+                        <div class="video-desc">NASA - история великих космических открытий</div>
+                        <button class="watch-btn" onclick="openVideo('https://youtu.be/HuEI5yRG6I4')">Смотреть на YouTube</button>
+                    </div>
+
+                    <div class="video-card">
+                        <div class="video-title">Марс: новые открытия</div>
+                        <div class="video-desc">Perseverance rover - последние discoveries</div>
+                        <button class="watch-btn" onclick="openVideo('https://youtu.be/4czjS9h4Fpg')">Смотреть на YouTube</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ресурсы -->
+            <div id="resources-page" class="content-page">
+                <button class="back-btn" onclick="showMainPage()">← Назад к разделам</button>
+                <h2 class="content-title">Космические ресурсы</h2>
+                
+                <div class="resources-section">
+                    <h3 class="resources-title">Официальные сайты NASA</h3>
+                    <div class="resource-buttons">
+                        <button class="resource-btn" onclick="openResource('https://www.nasa.gov')">
+                            🚀 NASA.gov - Главный сайт
+                        </button>
+                        <button class="resource-btn" onclick="openResource('https://solarsystem.nasa.gov')">
+                            🪐 Солнечная система
+                        </button>
+                        <button class="resource-btn" onclick="openResource('https://exoplanets.nasa.gov')">
+                            🌟 Экзопланеты
+                        </button>
+                        <button class="resource-btn" onclick="openResource('https://www.nasa.gov/missions')">
+                            🛰️ Космические миссии
+                        </button>
+                        <button class="resource-btn" onclick="openResource('https://science.nasa.gov')">
+                            🔬 Научные исследования
+                        </button>
+                    </div>
+                </div>
+
+                <div class="resources-section">
+                    <h3 class="resources-title">Другие космические агентства</h3>
+                    <div class="resource-buttons">
+                        <button class="resource-btn" onclick="openResource('https://www.roscosmos.ru')">
+                            🇷🇺 Роскосмос
+                        </button>
+                        <button class="resource-btn" onclick="openResource('https://www.esa.int')">
+                            🇪🇺 Европейское космическое агентство
+                        </button>
+                    </div>
+                </div>
+
+                <div class="resources-section">
+                    <h3 class="resources-title">Образовательные ресурсы</h3>
+                    <div class="resource-buttons">
+                        <button class="resource-btn" onclick="openResource('https://space.com')">
+                            🌌 Space.com
+                        </button>
+                        <button class="resource-btn" onclick="openResource('https://hubblesite.org')">
+                            🔭 HubbleSite
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Квиз -->
+            <div id="quiz-page" class="content-page">
+                <button class="back-btn" onclick="showMainPage()">← Назад к разделам</button>
+                <h2 class="content-title">Космический квиз</h2>
+                
+                <div class="quiz-container">
+                    <div class="quiz-question" id="quiz-question">Нажмите "Начать квиз" чтобы проверить свои знания</div>
+                    <div class="quiz-options" id="quiz-options"></div>
+                    <div class="quiz-result" id="quiz-result"></div>
+                    <button class="next-btn" onclick="startQuiz()" id="start-quiz-btn">Начать квиз</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Инициализация Telegram Web App
+        let tg = window.Telegram.WebApp;
+        tg.expand();
+        
+        // Создание звездного фона
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            const starCount = 150;
+            
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.classList.add('star');
+                
+                const size = Math.random() * 2 + 1;
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                
+                star.style.left = `${Math.random() * 100}%`;
+                star.style.top = `${Math.random() * 100}%`;
+                
+                star.style.animationDelay = `${Math.random() * 5}s`;
+                star.style.animationDuration = `${3 + Math.random() * 4}s`;
+                
+                starsContainer.appendChild(star);
+            }
+        }
+        
+        // Запуск приложения
+        function startApp() {
+            const welcomeScreen = document.getElementById('welcomeScreen');
+            const mainScreen = document.getElementById('mainScreen');
+            
+            welcomeScreen.style.opacity = '0';
+            
+            setTimeout(() => {
+                welcomeScreen.style.display = 'none';
+                mainScreen.classList.add('active');
+            }, 500);
+        }
+        
+        // Показать главную страницу
+        function showMainPage() {
+            const mainSections = document.getElementById('mainSections');
+            const contentPages = document.querySelectorAll('.content-page');
+            
+            // Показать главные разделы
+            mainSections.classList.remove('hidden');
+            
+            // Скрыть все страницы контента
+            contentPages.forEach(page => {
+                page.classList.remove('active');
+            });
+        }
+        
+        // Показать раздел
+        function showSection(sectionId) {
+            const mainSections = document.getElementById('mainSections');
+            const contentPages = document.querySelectorAll('.content-page');
+            
+            // Скрыть главные разделы
+            mainSections.classList.add('hidden');
+            
+            // Скрыть все страницы контента
+            contentPages.forEach(page => {
+                page.classList.remove('active');
+            });
+            
+            // Показать выбранную страницу
+            const page = document.getElementById(sectionId + '-page');
+            if (page) {
+                page.classList.add('active');
+            }
+        }
+        
+        // Открытие видео
+        function openVideo(url) {
+            if (window.Telegram && window.Telegram.WebApp) {
+                window.Telegram.WebApp.openLink(url);
+            } else {
+                window.open(url, '_blank');
+            }
+        }
+
+        // Открытие ресурсов
+        function openResource(url) {
+            if (window.Telegram && window.Telegram.WebApp) {
+                window.Telegram.WebApp.openLink(url);
+            } else {
+                window.open(url, '_blank');
+            }
+        }
+
+        // Космический квиз
+        const quizQuestions = [
+            {
+                question: "Какая планета Солнечной системы самая большая?",
+                options: ["Земля", "Юпитер", "Сатурн", "Марс"],
+                correct: 1
+            },
+            {
+                question: "Что такое черная дыра?",
+                options: [
+                    "Облако газа и пыли", 
+                    "Область пространства с сильной гравитацией", 
+                    "Погасшая звезда", 
+                    "Скопление астероидов"
+                ],
+                correct: 1
+            },
+            {
+                question: "Как называется наша галактика?",
+                options: [
+                    "Андромеда", 
+                    "Туманность Ориона", 
+                    "Млечный Путь", 
+                    "Большое Магелланово Облако"
+                ],
+                correct: 2
+            },
+            {
+                question: "Сколько планет в Солнечной системе?",
+                options: ["7", "8", "9", "10"],
+                correct: 1
+            },
+            {
+                question: "Какой телескоп работает на орбите Земли?",
+                options: [
+                    "Телескоп Хаббл", 
+                    "Телескоп Джеймса Уэбба", 
+                    "Оба варианта", 
+                    "Ни один"
+                ],
+                correct: 0
+            }
+        ];
+        
+        let currentQuestion = 0;
+        let score = 0;
+        
+        function startQuiz() {
+            document.getElementById('start-quiz-btn').style.display = 'none';
+            document.getElementById('quiz-result').style.display = 'none';
+            document.getElementById('quiz-question').style.display = 'block';
+            document.getElementById('quiz-options').style.display = 'flex';
+            currentQuestion = 0;
+            score = 0;
+            showQuestion();
+        }
+        
+        function showQuestion() {
+            const question = quizQuestions[currentQuestion];
+            document.getElementById('quiz-question').textContent = question.question;
+            
+            const optionsContainer = document.getElementById('quiz-options');
+            optionsContainer.innerHTML = '';
+            
+            question.options.forEach((option, index) => {
+                const optionElement = document.createElement('div');
+                optionElement.classList.add('quiz-option');
+                optionElement.textContent = option;
+                optionElement.onclick = () => selectAnswer(index);
+                optionsContainer.appendChild(optionElement);
+            });
+        }
+        
+        function selectAnswer(selectedIndex) {
+            const question = quizQuestions[currentQuestion];
+            const options = document.querySelectorAll('.quiz-option');
+            
+            options.forEach((option, index) => {
+                if (index === question.correct) {
+                    option.style.background = 'rgba(0, 255, 0, 0.3)';
+                } else if (index === selectedIndex && index !== question.correct) {
+                    option.style.background = 'rgba(255, 0, 0, 0.3)';
+                }
+                option.style.pointerEvents = 'none';
+            });
+            
+            if (selectedIndex === question.correct) {
+                score++;
+            }
+            
+            setTimeout(() => {
+                currentQuestion++;
+                if (currentQuestion < quizQuestions.length) {
+                    showQuestion();
+                } else {
+                    showResult();
+                }
+            }, 1500);
+        }
+        
+        function showResult() {
+            document.getElementById('quiz-question').style.display = 'none';
+            document.getElementById('quiz-options').style.display = 'none';
+            
+            const resultElement = document.getElementById('quiz-result');
+            resultElement.style.display = 'block';
+            
+            let message = '';
+            if (score === quizQuestions.length) {
+                message = `Поздравляем! Вы набрали ${score} из ${quizQuestions.length}! Вы настоящий космический эксперт!`;
+            } else if (score >= quizQuestions.length / 2) {
+                message = `Хороший результат! Вы набрали ${score} из ${quizQuestions.length}. Продолжайте изучать космос!`;
+            } else {
+                message = `Вы набрали ${score} из ${quizQuestions.length}. Космос полон загадок, продолжайте исследовать!`;
+            }
+            
+            resultElement.textContent = message;
+            
+            // Показать кнопку для повторного прохождения
+            document.getElementById('start-quiz-btn').style.display = 'block';
+            document.getElementById('start-quiz-btn').textContent = 'Пройти еще раз';
+        }
+        
+        // Загрузка приложения
+        window.onload = function() {
+            createStars();
+        };
+    </script>
+</body>
+</html>
